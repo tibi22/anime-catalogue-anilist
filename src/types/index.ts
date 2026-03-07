@@ -2,7 +2,7 @@ import { MetaDetail } from 'stremio-addon-sdk';
 
 export interface StremioMeta extends MetaDetail {
   id: string;
-  type: 'series';
+  type: 'Anilist';
   name: string;
   poster?: string;
   description?: string;

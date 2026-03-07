@@ -136,7 +136,7 @@ function buildMetaResponse(media: any): { meta: any } {
 
   const meta: any = {
     id: animeId,
-    type: 'series',
+    type: 'Anilist',
     name: title,
     poster: media.coverImage?.extraLarge,
     background: media.bannerImage,

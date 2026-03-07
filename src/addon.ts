@@ -11,23 +11,23 @@ const manifest = {
   name: 'AnimeCatalogue for Anilist',
   description: 'Access your Anilist anime lists (Watching, Planning, Completed) in Stremio',
   resources: ['catalog' as const, 'meta' as const],
-  types: ['series' as const],
+  types: ['Anilist' as const],
   catalogs: [
     {
       id: LIST_TYPES['anilist-watching'].stremioId,
-      type: 'series' as const,
+      type: 'Anilist' as const,
       name: LIST_TYPES['anilist-watching'].displayName,
       extra: [{ name: 'skip' as const, isRequired: false }]
     },
     {
       id: LIST_TYPES['anilist-planning'].stremioId,
-      type: 'series' as const,
+      type: 'Anilist' as const,
       name: LIST_TYPES['anilist-planning'].displayName,
       extra: [{ name: 'skip' as const, isRequired: false }]
     },
     {
       id: LIST_TYPES['anilist-completed'].stremioId,
-      type: 'series' as const,
+      type: 'Anilist' as const,
       name: LIST_TYPES['anilist-completed'].displayName,
       extra: [{ name: 'skip' as const, isRequired: false }]
     }
