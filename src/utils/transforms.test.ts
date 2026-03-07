@@ -53,7 +53,7 @@ describe('transformToStremioMeta', () => {
 
     const result = transformToStremioMeta(media);
 
-    expect(result.id).toBe('456');
+    expect(result.id).toBe('mal-456');
     expect(result.type).toBe('series');
     expect(result.name).toBe('Test Anime');
     expect(result.description).toContain('Test description');

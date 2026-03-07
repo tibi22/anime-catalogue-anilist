@@ -76,6 +76,9 @@ export interface ParsedAnimeId {
   type: 'mal' | 'anilist' | 'kitsu' | 'imdb';
   id: number | string;
   original: string;
+  // Reverse-lookup fields for Anilist API queries:
+  anilistId?: number;
+  malId?: number;
 }
 
 export function parseAnimeId(id: string): ParsedAnimeId {
@@ -83,7 +86,7 @@ export function parseAnimeId(id: string): ParsedAnimeId {
   if (id.startsWith('mal-')) {
     const numId = parseInt(id.substring(4), 10);
     if (!isNaN(numId)) {
-      return { type: 'mal', id: numId, original: id };
+      return { type: 'mal', id: numId, original: id, malId: numId };
     }
   }
 
@@ -91,7 +94,7 @@ export function parseAnimeId(id: string): ParsedAnimeId {
   if (id.startsWith('anilist-')) {
     const numId = parseInt(id.substring(8), 10);
     if (!isNaN(numId)) {
-      return { type: 'anilist', id: numId, original: id };
+      return { type: 'anilist', id: numId, original: id, anilistId: numId };
     }
   }
 
@@ -111,7 +114,7 @@ export function parseAnimeId(id: string): ParsedAnimeId {
   // Default: assume it's a plain MAL ID (for backward compatibility)
   const numId = parseInt(id, 10);
   if (!isNaN(numId)) {
-    return { type: 'mal', id: numId, original: id };
+    return { type: 'mal', id: numId, original: id, malId: numId };
   }
 
   throw new Error(`Unable to parse anime ID: ${id}`);
