@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { tokenStore } from './storage';
 import { logger } from '../utils/logger';
+import { setRequestContext } from './context';
 
 export interface AuthenticatedRequest extends Request {
   configId?: string;
@@ -30,10 +31,12 @@ export function extractConfigId(req: AuthenticatedRequest, res: Response, next: 
   req.accessToken = tokenData.accessToken;
   req.userId = tokenData.userId;
 
-  // Also store in res.locals for Stremio SDK router access
-  res.locals.configId = configId;
-  res.locals.accessToken = tokenData.accessToken;
-  res.locals.userId = tokenData.userId;
+  // Store in AsyncLocalStorage for Stremio SDK handler access
+  setRequestContext({
+    configId,
+    userId: tokenData.userId,
+    accessToken: tokenData.accessToken
+  });
 
   logger.debug(`Authenticated request for user ${tokenData.userName}`);
   next();

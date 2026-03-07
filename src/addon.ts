@@ -2,7 +2,7 @@ import { addonBuilder } from 'stremio-addon-sdk';
 import { LIST_TYPES } from './types';
 import { fetchCatalogue } from './handlers/catalogue';
 import { logger } from './utils/logger';
-import { AuthenticatedRequest } from './auth/middleware';
+import { getRequestContext } from './auth/context';
 
 const manifest = {
   id: 'community.anilist.catalogue',
@@ -35,25 +35,16 @@ const manifest = {
 
 const builder = new addonBuilder(manifest);
 
-// Type assertion: the SDK types don't include req parameter,
-// but the SDK internally passes it (undocumented)
-(builder.defineCatalogHandler as any)(async (args: any, req?: any) => {
-  // Access auth data from res.locals (set by middleware)
-  const res = req?.res || req?.app?.response;
-  const userId = res?.locals?.userId || req?.userId;
-  const accessToken = res?.locals?.accessToken || req?.accessToken;
+builder.defineCatalogHandler(async (args: any) => {
+  // Get auth context from AsyncLocalStorage (set by middleware)
+  const context = getRequestContext();
 
-  if (!userId || !accessToken) {
-    logger.error('Catalogue request without authentication', {
-      hasReq: !!req,
-      hasRes: !!res,
-      hasLocals: !!(res?.locals),
-      userId: userId,
-      accessToken: accessToken ? 'present' : 'missing'
-    });
+  if (!context) {
+    logger.error('Catalogue request without authentication context');
     throw new Error('Authentication required');
   }
 
+  const { userId, accessToken } = context;
   const skip = parseInt(args.extra?.skip || '0', 10);
 
   logger.info(`Catalogue request: ${args.id}, skip: ${skip}, user: ${userId}`);
