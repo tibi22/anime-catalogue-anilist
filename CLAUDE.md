@@ -113,7 +113,12 @@ The addon supports multiple anime ID formats for **cross-addon compatibility** i
 - Example: `tt4508902:1:5` (IMDB), `kitsu:10740:1:5`, `mal-30276:1:5`, `anilist-21:1:5`
 
 **Database Updates:**
-To update the mapping database:
+The database is automatically updated every 2 days via GitHub Actions (`.github/workflows/update-database.yml`). The workflow:
+- Downloads the latest database from Otaku Mappings
+- Creates a PR if changes are detected
+- Can be triggered manually from the Actions tab
+
+To manually update the mapping database:
 ```bash
 curl -L https://github.com/Goldenfreddy0703/Otaku-Mappings/raw/main/anime_mappings.db -o data/anime_mappings.db
 ```
