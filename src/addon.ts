@@ -1,0 +1,75 @@
+import { addonBuilder } from 'stremio-addon-sdk';
+import { LIST_TYPES } from './types';
+import { fetchCatalogue } from './handlers/catalogue';
+import { logger } from './utils/logger';
+import { AuthenticatedRequest } from './auth/middleware';
+
+const manifest = {
+  id: 'community.anilist.catalogue',
+  version: '1.0.0',
+  name: 'AnimeCatalogue for Anilist',
+  description: 'Access your Anilist anime lists (Watching, Planning, Completed) in Stremio',
+  resources: ['catalog' as const],
+  types: ['series' as const],
+  catalogs: [
+    {
+      id: LIST_TYPES['anilist-watching'].stremioId,
+      type: 'series' as const,
+      name: LIST_TYPES['anilist-watching'].displayName,
+      extra: [{ name: 'skip' as const, isRequired: false }]
+    },
+    {
+      id: LIST_TYPES['anilist-planning'].stremioId,
+      type: 'series' as const,
+      name: LIST_TYPES['anilist-planning'].displayName,
+      extra: [{ name: 'skip' as const, isRequired: false }]
+    },
+    {
+      id: LIST_TYPES['anilist-completed'].stremioId,
+      type: 'series' as const,
+      name: LIST_TYPES['anilist-completed'].displayName,
+      extra: [{ name: 'skip' as const, isRequired: false }]
+    }
+  ]
+};
+
+const builder = new addonBuilder(manifest);
+
+// Type assertion: the SDK types don't include req parameter,
+// but our custom server (Task 13) will pass it through modified middleware
+(builder.defineCatalogHandler as any)(async (args: any, req?: any) => {
+  const authenticatedReq = req as unknown as AuthenticatedRequest;
+
+  if (!authenticatedReq?.userId || !authenticatedReq?.accessToken) {
+    logger.error('Catalogue request without authentication');
+    throw new Error('Authentication required');
+  }
+
+  const skip = parseInt(args.extra?.skip || '0', 10);
+
+  logger.info(`Catalogue request: ${args.id}, skip: ${skip}, user: ${authenticatedReq.userId}`);
+
+  try {
+    const result = await fetchCatalogue(
+      authenticatedReq.userId,
+      authenticatedReq.accessToken,
+      args.id,
+      skip
+    );
+
+    return result;
+  } catch (error: any) {
+    logger.error(`Catalogue error: ${error.message}`, error);
+
+    // Handle Anilist rate limits
+    if (error.message?.includes('rate limit')) {
+      const rateLimitError: any = new Error('Anilist rate limit exceeded');
+      rateLimitError.statusCode = 429;
+      throw rateLimitError;
+    }
+
+    throw error;
+  }
+});
+
+export { builder, manifest };
