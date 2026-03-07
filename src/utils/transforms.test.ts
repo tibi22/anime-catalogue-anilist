@@ -1,4 +1,8 @@
 import { calculateReleasedEpisodes, transformToStremioMeta, parseAnimeId } from './transforms';
+import * as animeMappings from '../services/anime-mappings';
+
+// Mock the anime-mappings module
+jest.mock('../services/anime-mappings');
 
 describe('parseAnimeId', () => {
   it('should parse kitsu:{id} format', () => {
@@ -60,6 +64,90 @@ describe('parseAnimeId', () => {
 
   it('should throw error for non-numeric kitsu ID with colon', () => {
     expect(() => parseAnimeId('kitsu:abc')).toThrow('Unable to parse anime ID');
+  });
+});
+
+describe('parseAnimeId with reverse lookup', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should perform reverse lookup for IMDB ID', () => {
+    // Mock database response
+    (animeMappings.getMappingsByImdbId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: 'tt4508902',
+      kitsuId: 10740
+    });
+
+    const result = parseAnimeId('tt4508902');
+
+    expect(result.type).toBe('imdb');
+    expect(result.id).toBe('tt4508902');
+    expect(result.anilistId).toBe(21);
+    expect(result.malId).toBe(30276);
+    expect(animeMappings.getMappingsByImdbId).toHaveBeenCalledWith('tt4508902');
+  });
+
+  it('should handle IMDB reverse lookup failure gracefully', () => {
+    // Mock database returning null
+    (animeMappings.getMappingsByImdbId as jest.Mock).mockReturnValue(null);
+
+    const result = parseAnimeId('tt9999999');
+
+    expect(result.type).toBe('imdb');
+    expect(result.id).toBe('tt9999999');
+    expect(result.anilistId).toBeUndefined();
+    expect(result.malId).toBeUndefined();
+  });
+
+  it('should perform reverse lookup for Kitsu ID (colon format)', () => {
+    // Mock database response
+    (animeMappings.getMappingsByKitsuId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: 'tt4508902',
+      kitsuId: 10740
+    });
+
+    const result = parseAnimeId('kitsu:10740');
+
+    expect(result.type).toBe('kitsu');
+    expect(result.id).toBe(10740);
+    expect(result.anilistId).toBe(21);
+    expect(result.malId).toBe(30276);
+    expect(animeMappings.getMappingsByKitsuId).toHaveBeenCalledWith(10740);
+  });
+
+  it('should perform reverse lookup for Kitsu ID (hyphen format)', () => {
+    // Mock database response
+    (animeMappings.getMappingsByKitsuId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: 'tt4508902',
+      kitsuId: 10740
+    });
+
+    const result = parseAnimeId('kitsu-10740');
+
+    expect(result.type).toBe('kitsu');
+    expect(result.id).toBe(10740);
+    expect(result.anilistId).toBe(21);
+    expect(result.malId).toBe(30276);
+    expect(animeMappings.getMappingsByKitsuId).toHaveBeenCalledWith(10740);
+  });
+
+  it('should handle Kitsu reverse lookup failure gracefully', () => {
+    // Mock database returning null
+    (animeMappings.getMappingsByKitsuId as jest.Mock).mockReturnValue(null);
+
+    const result = parseAnimeId('kitsu:9999999');
+
+    expect(result.type).toBe('kitsu');
+    expect(result.id).toBe(9999999);
+    expect(result.anilistId).toBeUndefined();
+    expect(result.malId).toBeUndefined();
   });
 });
 

@@ -1,4 +1,5 @@
 import { StremioMeta } from '../types';
+import { getMappingsByImdbId, getMappingsByKitsuId } from '../services/anime-mappings';
 
 interface AnilistMedia {
   id: number;
@@ -102,7 +103,14 @@ export function parseAnimeId(id: string): ParsedAnimeId {
   if (id.startsWith('kitsu:')) {
     const numId = parseInt(id.substring(6), 10);
     if (!isNaN(numId)) {
-      return { type: 'kitsu', id: numId, original: id };
+      const mappings = getMappingsByKitsuId(numId);
+      return {
+        type: 'kitsu',
+        id: numId,
+        original: id,
+        anilistId: mappings?.anilistId,
+        malId: mappings?.malId
+      };
     }
   }
 
@@ -110,13 +118,27 @@ export function parseAnimeId(id: string): ParsedAnimeId {
   if (id.startsWith('kitsu-')) {
     const numId = parseInt(id.substring(6), 10);
     if (!isNaN(numId)) {
-      return { type: 'kitsu', id: numId, original: id };
+      const mappings = getMappingsByKitsuId(numId);
+      return {
+        type: 'kitsu',
+        id: numId,
+        original: id,
+        anilistId: mappings?.anilistId,
+        malId: mappings?.malId
+      };
     }
   }
 
   // Handle tt{imdbId}
   if (id.startsWith('tt')) {
-    return { type: 'imdb', id: id, original: id };
+    const mappings = getMappingsByImdbId(id);
+    return {
+      type: 'imdb',
+      id: id,
+      original: id,
+      anilistId: mappings?.anilistId,
+      malId: mappings?.malId
+    };
   }
 
   // Default: assume it's a plain MAL ID (for backward compatibility)
