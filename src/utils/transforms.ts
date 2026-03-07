@@ -65,7 +65,7 @@ export function transformToStremioMeta(media: AnilistMedia): StremioMeta {
 
   return {
     id: formatAnimeId(media),
-    type: 'Anilist',
+    type: 'series',
     name: title,
     poster: media.coverImage.extraLarge || undefined,
     description: description || undefined
