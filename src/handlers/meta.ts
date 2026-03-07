@@ -57,21 +57,28 @@ export async function fetchMeta(
     throw new Error(`Invalid ID format: ${id}`);
   }
 
-  // For IMDB and Kitsu IDs, we don't have direct Anilist lookup
-  // We'll need to return an error or implement external lookup
-  if (parsedId.type === 'imdb' || parsedId.type === 'kitsu') {
-    throw new Error(`ID type ${parsedId.type} is not yet supported. Please use mal-{id} or anilist-{id} format.`);
-  }
-
   const client = createAnilistClient(accessToken);
 
   try {
     // Query with the appropriate ID field
     const variables: any = {};
-    if (parsedId.type === 'mal') {
+
+    // Use reverse-lookup fields if available (for IMDB/Kitsu IDs)
+    if (parsedId.anilistId) {
+      variables.anilistId = parsedId.anilistId;
+    } else if (parsedId.malId) {
+      variables.malId = parsedId.malId;
+    } else if (parsedId.type === 'mal') {
+      // Fallback for direct MAL ID
       variables.malId = parsedId.id;
     } else if (parsedId.type === 'anilist') {
+      // Fallback for direct Anilist ID
       variables.anilistId = parsedId.id;
+    }
+
+    // If we still don't have an ID to query, throw error
+    if (!variables.anilistId && !variables.malId) {
+      throw new Error(`Unable to query Anilist API: no Anilist or MAL ID found for ${parsedId.original}`);
     }
 
     logger.debug(`Querying Anilist with variables:`, variables);
