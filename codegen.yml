@@ -1,0 +1,12 @@
+schema: graphql/schema.graphql
+documents: 'src/**/*.graphql'
+generates:
+  src/generated/graphql.ts:
+    plugins:
+      - typescript
+      - typescript-operations
+    config:
+      skipTypename: false
+      withHooks: false
+      withHOC: false
+      withComponent: false

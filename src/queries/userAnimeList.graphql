@@ -1,0 +1,28 @@
+query UserAnimeList($userId: Int!, $status: MediaListStatus!, $page: Int!, $perPage: Int!) {
+  Page(page: $page, perPage: $perPage) {
+    mediaList(userId: $userId, type: ANIME, status: $status, sort: UPDATED_TIME_DESC) {
+      media {
+        id
+        idMal
+        title {
+          english
+          romaji
+        }
+        description
+        coverImage {
+          extraLarge
+        }
+        episodes
+        nextAiringEpisode {
+          airingAt
+          episode
+        }
+        status
+      }
+    }
+    pageInfo {
+      hasNextPage
+      total
+    }
+  }
+}
