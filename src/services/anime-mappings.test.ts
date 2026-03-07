@@ -1,4 +1,4 @@
-import { initDatabase, closeDatabase } from './anime-mappings';
+import { initDatabase, closeDatabase, getMappingsByAnilistId, getMappingsByMalId, getMappingsByImdbId, getMappingsByKitsuId } from './anime-mappings';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -63,6 +63,134 @@ describe('anime-mappings service', () => {
     it('should be safe to call when database not initialized', () => {
       // Should not throw
       expect(() => closeDatabase()).not.toThrow();
+    });
+  });
+
+  describe('getMappingsByAnilistId', () => {
+    beforeEach(() => {
+      initDatabase();
+    });
+
+    it('should return mappings for known Anilist ID', () => {
+      // One Punch Man - Anilist ID: 21087
+      const result = getMappingsByAnilistId(21087);
+      expect(result).not.toBeNull();
+      expect(result?.anilistId).toBe(21087);
+      expect(result?.malId).toBeTruthy();
+    });
+
+    it('should return null for unknown Anilist ID', () => {
+      const result = getMappingsByAnilistId(999999999);
+      expect(result).toBeNull();
+    });
+
+    it('should return null if database not initialized', () => {
+      // Re-init with bad path
+      closeDatabase();
+      initDatabase('non-existent.db');
+      const result = getMappingsByAnilistId(21);
+      expect(result).toBeNull();
+      // Re-init with good path for other tests
+      closeDatabase();
+      initDatabase();
+    });
+  });
+
+  describe('getMappingsByMalId', () => {
+    beforeEach(() => {
+      initDatabase();
+    });
+
+    it('should return mappings for known MAL ID', () => {
+      // One Punch Man - MAL ID: 30276
+      const result = getMappingsByMalId(30276);
+      expect(result).not.toBeNull();
+      expect(result?.malId).toBe(30276);
+      expect(result?.anilistId).toBeTruthy();
+    });
+
+    it('should return null for unknown MAL ID', () => {
+      const result = getMappingsByMalId(999999999);
+      expect(result).toBeNull();
+    });
+
+    it('should return null if database not initialized', () => {
+      closeDatabase();
+      initDatabase('non-existent.db');
+      const result = getMappingsByMalId(30276);
+      expect(result).toBeNull();
+      closeDatabase();
+      initDatabase();
+    });
+  });
+
+  describe('getMappingsByImdbId', () => {
+    beforeEach(() => {
+      initDatabase();
+    });
+
+    it('should return mappings for known IMDB ID with tt prefix', () => {
+      // One Punch Man - IMDB ID: tt4508902
+      const result = getMappingsByImdbId('tt4508902');
+      expect(result).not.toBeNull();
+      expect(result?.imdbId).toBe('tt4508902');
+      expect(result?.anilistId).toBeTruthy();
+      expect(result?.malId).toBeTruthy();
+    });
+
+    it('should return mappings for known IMDB ID without tt prefix', () => {
+      // Also accept numeric string
+      const result = getMappingsByImdbId('4508902');
+      expect(result).not.toBeNull();
+      expect(result?.imdbId).toBe('tt4508902');
+    });
+
+    it('should return null for unknown IMDB ID', () => {
+      const result = getMappingsByImdbId('tt99999999');
+      expect(result).toBeNull();
+    });
+
+    it('should return null for invalid IMDB ID format', () => {
+      const result = getMappingsByImdbId('invalid');
+      expect(result).toBeNull();
+    });
+
+    it('should return null if database not initialized', () => {
+      closeDatabase();
+      initDatabase('non-existent.db');
+      const result = getMappingsByImdbId('tt4508902');
+      expect(result).toBeNull();
+      closeDatabase();
+      initDatabase();
+    });
+  });
+
+  describe('getMappingsByKitsuId', () => {
+    beforeEach(() => {
+      initDatabase();
+    });
+
+    it('should return mappings for known Kitsu ID', () => {
+      // One Punch Man - Kitsu ID: 10740
+      const result = getMappingsByKitsuId(10740);
+      expect(result).not.toBeNull();
+      expect(result?.kitsuId).toBe(10740);
+      expect(result?.anilistId).toBeTruthy();
+      expect(result?.malId).toBeTruthy();
+    });
+
+    it('should return null for unknown Kitsu ID', () => {
+      const result = getMappingsByKitsuId(999999999);
+      expect(result).toBeNull();
+    });
+
+    it('should return null if database not initialized', () => {
+      closeDatabase();
+      initDatabase('non-existent.db');
+      const result = getMappingsByKitsuId(10740);
+      expect(result).toBeNull();
+      closeDatabase();
+      initDatabase();
     });
   });
 });
