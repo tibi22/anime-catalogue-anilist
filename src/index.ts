@@ -17,11 +17,9 @@ app.get('/health', (req, res) => {
 app.get('/auth/login', handleLogin);
 app.get('/auth/callback', handleCallback);
 
-// Apply auth middleware to addon routes
-app.use(extractConfigId);
-
-// Mount Stremio addon routes
-app.use(getRouter(builder.getInterface()));
+// Mount Stremio addon routes under /:configId path
+// The extractConfigId middleware runs first to validate auth, then Stremio SDK handles the rest
+app.use('/:configId', extractConfigId, getRouter(builder.getInterface()));
 
 // Error handler
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
