@@ -10,8 +10,28 @@ export interface AnimeMappings {
   kitsuId?: number;
 }
 
+/**
+ * Module-level database singleton.
+ *
+ * This module uses a singleton pattern for database management:
+ * - initDatabase() opens/returns the database AND stores it in this variable
+ * - Query functions (getMappingsByXxx) use this internal reference
+ * - closeDatabase() properly cleans up the connection
+ *
+ * Rationale: Prevents multiple database connections and provides consistent
+ * access across all query functions in this module.
+ */
 let db: Database.Database | null = null;
 
+/**
+ * Initializes the anime mappings database.
+ *
+ * @param dbPath - Optional path to database file. Defaults to data/anime_mappings.db
+ * @returns Database instance if successful, null if file not found or initialization fails
+ *
+ * Note: This function both returns the database AND stores it internally for use
+ * by query functions. Call closeDatabase() when done to clean up resources.
+ */
 export function initDatabase(dbPath?: string): Database.Database | null {
   const defaultPath = path.join(__dirname, '../../data/anime_mappings.db');
   const finalPath = dbPath || defaultPath;
@@ -28,6 +48,20 @@ export function initDatabase(dbPath?: string): Database.Database | null {
   } catch (error: any) {
     logger.error(`Failed to initialize database: ${error.message}`, error);
     return null;
+  }
+}
+
+/**
+ * Closes the database connection and cleans up resources.
+ *
+ * Call this function when shutting down the application or when the database
+ * is no longer needed. Safe to call multiple times.
+ */
+export function closeDatabase(): void {
+  if (db) {
+    db.close();
+    db = null;
+    logger.info('Anime mappings database closed');
   }
 }
 
