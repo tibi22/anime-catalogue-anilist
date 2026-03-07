@@ -19,8 +19,8 @@ export function extractConfigId(req: AuthenticatedRequest, res: Response, next: 
 
   const potentialConfigId = pathParts[0];
 
-  // Check if it's a valid config ID (not a public route)
-  if (potentialConfigId === 'auth' || potentialConfigId === 'health') {
+  // Check if it's a valid config ID (not a public route or browser asset)
+  if (potentialConfigId === 'auth' || potentialConfigId === 'health' || potentialConfigId === 'favicon.ico') {
     next();
     return;
   }

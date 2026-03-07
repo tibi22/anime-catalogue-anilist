@@ -22,11 +22,14 @@ export async function handleLogin(req: Request, res: Response): Promise<void> {
   const authUrl = `${ANILIST_AUTH_URL}?client_id=${config.anilist.clientId}&redirect_uri=${encodeURIComponent(config.anilist.redirectUri)}&response_type=code`;
 
   logger.info('Redirecting to Anilist OAuth');
+  logger.debug('Generated OAuth URL:', authUrl);
   res.redirect(authUrl);
 }
 
 export async function handleCallback(req: Request, res: Response): Promise<void> {
   const { code } = req.query;
+
+  logger.info('Handling OAuth callback');
 
   if (!code || typeof code !== 'string') {
     logger.error('OAuth callback missing code parameter');

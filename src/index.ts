@@ -40,7 +40,7 @@ app.listen(port, () => {
 ╔═══════════════════════════════════════════════════════════╗
 ║                                                           ║
 ║   AnimeCatalogue for Anilist - Stremio Addon             ║
-║                                                           ║
+║   ClientID: ${config.anilist.clientId}                                                        ║
 ║   Server running on: ${config.server.baseUrl.padEnd(31)} ║
 ║                                                           ║
 ║   To authenticate:                                        ║
