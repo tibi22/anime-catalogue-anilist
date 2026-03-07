@@ -124,7 +124,7 @@ function buildMetaResponse(media: any): { meta: any } {
   const videos = [];
   for (let i = 1; i <= episodeCount; i++) {
     videos.push({
-      id: `${animeId}:${i}`,
+      id: `${animeId}:1:${i}`,
       title: `Episode ${i}`,
       season: 1,
       episode: i,
