@@ -42,6 +42,7 @@ User → /auth/login → Anilist OAuth → /auth/callback
 → Middleware extracts configId, validates token, sets AsyncLocalStorage context
 → Stremio SDK handler gets context from AsyncLocalStorage
 → Fetch from cache or Anilist GraphQL API
+→ Transform data (query database for IMDB/Kitsu/MAL IDs)
 → Return transformed data to Stremio
 ```
 
@@ -72,6 +73,7 @@ This addon uses a **unique authentication pattern** that differs from typical JW
 - `src/services/`
   - `anilist-client.ts` - Apollo Client setup for Anilist GraphQL
   - `cache.ts` - Node-cache wrapper (15min TTL)
+  - `database.ts` - Anime ID mapping database service (SQLite)
 - `src/handlers/`
   - `catalogue.ts` - Fetches and sorts anime lists
   - `meta.ts` - Fetches individual anime metadata
@@ -81,18 +83,40 @@ This addon uses a **unique authentication pattern** that differs from typical JW
 - `src/types/index.ts` - TypeScript type definitions
 - `src/queries/*.graphql` - GraphQL queries
 - `src/generated/graphql.ts` - Auto-generated types (DO NOT EDIT MANUALLY)
+- `data/anime_mappings.db` - Anime ID mappings database (checked into git)
 
 ## Key Implementation Details
 
-### Anime ID Format
+### Anime ID Format and Mapping Database
 
-The addon supports multiple anime ID formats for compatibility:
-- `mal-{id}` - MyAnimeList ID (preferred)
-- `anilist-{id}` - Anilist ID (fallback)
-- `kitsu-{id}` - Kitsu ID
-- `tt{imdbId}` - IMDB ID
+The addon supports multiple anime ID formats for **cross-addon compatibility** in Stremio:
 
-When creating Stremio metadata, prefer MAL IDs (`mal-{id}`) if available, otherwise use Anilist IDs with prefix. See `formatAnimeId()` in `src/utils/transforms.ts`.
+**Priority Order (for maximum compatibility):**
+1. `tt{id}` - IMDB ID (best compatibility with general video addons)
+2. `kitsu:{id}` - Kitsu ID (standard anime addon format)
+3. `mal-{id}` - MyAnimeList ID (fallback for anime without IMDB/Kitsu)
+4. `anilist-{id}` - Anilist ID (final fallback)
+
+**Database Service (`src/services/database.ts`):**
+- Uses SQLite database (`data/anime_mappings.db`) from [Otaku Mappings](https://github.com/Goldenfreddy0703/Otaku-Mappings)
+- Provides `getAnimeMapping(anilistId)` to look up IMDB, Kitsu, and MAL IDs
+- Initialized on server startup via `initDatabase()` in `src/index.ts`
+- Database is checked into git for deployment reliability
+
+**Key Functions:**
+- `formatAnimeId()` in `src/utils/transforms.ts` - Converts Anilist ID to best available format using database lookup
+- `parseAnimeId()` in `src/utils/transforms.ts` - Parses any ID format and performs reverse lookup to find Anilist ID
+- Both functions use database queries to enable bidirectional mapping
+
+**Episode ID Format:**
+- Format: `{animeId}:{season}:{episode}`
+- Example: `tt4508902:1:5` (IMDB), `kitsu:10740:1:5`, `mal-30276:1:5`, `anilist-21:1:5`
+
+**Database Updates:**
+To update the mapping database:
+```bash
+curl -L https://github.com/Goldenfreddy0703/Otaku-Mappings/raw/main/anime_mappings.db -o data/anime_mappings.db
+```
 
 ### Episode Calculation Logic
 

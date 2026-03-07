@@ -9,7 +9,8 @@ A Stremio addon that provides access to your Anilist anime lists (Watching, Plan
 - 🎯 Shows only released episodes based on anime status
 - ⏱️ Sorted by latest episode release date (newest first)
 - 💾 Built-in caching to respect Anilist's rate limits
-- 🌐 Compatible with other Stremio addons (uses MAL IDs)
+- 🌐 Cross-addon compatibility (supports IMDB, Kitsu, MAL, Anilist IDs)
+- 🗃️ Anime ID mapping database for maximum compatibility
 
 ## Architecture
 
@@ -55,7 +56,8 @@ src/
 │   └── middleware.ts           # Config ID extraction & validation
 ├── services/
 │   ├── anilist-client.ts       # Apollo Client configuration
-│   └── cache.ts                # Caching layer (node-cache)
+│   ├── cache.ts                # Caching layer (node-cache)
+│   └── database.ts             # Anime ID mapping database (SQLite)
 ├── handlers/
 │   └── catalogue.ts            # Catalogue fetching & sorting logic
 ├── types/
@@ -63,6 +65,8 @@ src/
 └── utils/
     ├── logger.ts               # Logging utility
     └── transforms.ts           # Anilist → Stremio data transformation
+data/
+└── anime_mappings.db           # Anime ID mappings (IMDB, Kitsu, MAL, Anilist)
 ```
 
 ## Setup Instructions
@@ -159,6 +163,47 @@ Test coverage includes:
 - Token storage
 - Cache operations
 - Catalogue sorting
+
+## Anime ID Formats
+
+This addon uses multiple ID formats to maximize compatibility with other Stremio addons:
+
+### Priority Order
+
+1. **IMDB** (`tt{id}`) - Best compatibility with general video addons
+   - Example: `tt4508902` (One Punch Man)
+   - Episode format: `tt4508902:1:5` (season 1, episode 5)
+
+2. **Kitsu** (`kitsu:{id}`) - Standard anime addon format
+   - Example: `kitsu:10740` (One Punch Man)
+   - Episode format: `kitsu:10740:1:5`
+
+3. **MyAnimeList** (`mal-{id}`) - Fallback for anime without IMDB/Kitsu
+   - Example: `mal-30276` (One Punch Man)
+   - Episode format: `mal-30276:1:5`
+
+4. **Anilist** (`anilist-{id}`) - Final fallback
+   - Example: `anilist-21` (One Punch Man)
+   - Episode format: `anilist-21:1:5`
+
+### ID Mapping Database
+
+The addon uses the [Otaku Mappings](https://github.com/Goldenfreddy0703/Otaku-Mappings) database to map between different anime databases. This enables:
+- Cross-addon compatibility in Stremio
+- Support for multiple ID formats
+- Automatic fallback when IDs are unavailable
+
+### Updating the Database
+
+To update the ID mappings database:
+
+```bash
+curl -L https://github.com/Goldenfreddy0703/Otaku-Mappings/raw/main/anime_mappings.db -o data/anime_mappings.db
+npm run build
+npm run start
+```
+
+The database is bundled with the addon and checked into git for reliability.
 
 ## How It Works
 
