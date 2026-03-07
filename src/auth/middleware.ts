@@ -30,6 +30,11 @@ export function extractConfigId(req: AuthenticatedRequest, res: Response, next: 
   req.accessToken = tokenData.accessToken;
   req.userId = tokenData.userId;
 
+  // Also store in res.locals for Stremio SDK router access
+  res.locals.configId = configId;
+  res.locals.accessToken = tokenData.accessToken;
+  res.locals.userId = tokenData.userId;
+
   logger.debug(`Authenticated request for user ${tokenData.userName}`);
   next();
 }

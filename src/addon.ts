@@ -36,23 +36,32 @@ const manifest = {
 const builder = new addonBuilder(manifest);
 
 // Type assertion: the SDK types don't include req parameter,
-// but our custom server (Task 13) will pass it through modified middleware
+// but the SDK internally passes it (undocumented)
 (builder.defineCatalogHandler as any)(async (args: any, req?: any) => {
-  const authenticatedReq = req as unknown as AuthenticatedRequest;
+  // Access auth data from res.locals (set by middleware)
+  const res = req?.res || req?.app?.response;
+  const userId = res?.locals?.userId || req?.userId;
+  const accessToken = res?.locals?.accessToken || req?.accessToken;
 
-  if (!authenticatedReq?.userId || !authenticatedReq?.accessToken) {
-    logger.error('Catalogue request without authentication');
+  if (!userId || !accessToken) {
+    logger.error('Catalogue request without authentication', {
+      hasReq: !!req,
+      hasRes: !!res,
+      hasLocals: !!(res?.locals),
+      userId: userId,
+      accessToken: accessToken ? 'present' : 'missing'
+    });
     throw new Error('Authentication required');
   }
 
   const skip = parseInt(args.extra?.skip || '0', 10);
 
-  logger.info(`Catalogue request: ${args.id}, skip: ${skip}, user: ${authenticatedReq.userId}`);
+  logger.info(`Catalogue request: ${args.id}, skip: ${skip}, user: ${userId}`);
 
   try {
     const result = await fetchCatalogue(
-      authenticatedReq.userId,
-      authenticatedReq.accessToken,
+      userId,
+      accessToken,
       args.id,
       skip
     );
