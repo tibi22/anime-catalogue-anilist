@@ -1,0 +1,51 @@
+import express from 'express';
+import { getRouter } from 'stremio-addon-sdk';
+import { builder } from './addon';
+import { handleLogin, handleCallback } from './auth/oauth';
+import { extractConfigId } from './auth/middleware';
+import { config } from './config';
+import { logger } from './utils/logger';
+
+const app = express();
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// OAuth routes
+app.get('/auth/login', handleLogin);
+app.get('/auth/callback', handleCallback);
+
+// Apply auth middleware to addon routes
+app.use(extractConfigId);
+
+// Mount Stremio addon routes
+app.use(getRouter(builder.getInterface()));
+
+// Error handler
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  logger.error('Unhandled error:', err);
+
+  const statusCode = err.statusCode || 500;
+  res.status(statusCode).json({
+    error: err.message || 'Internal server error'
+  });
+});
+
+const port = config.server.port;
+
+app.listen(port, () => {
+  logger.info(`
+╔═══════════════════════════════════════════════════════════╗
+║                                                           ║
+║   AnimeCatalogue for Anilist - Stremio Addon             ║
+║                                                           ║
+║   Server running on: ${config.server.baseUrl.padEnd(31)} ║
+║                                                           ║
+║   To authenticate:                                        ║
+║   → Open ${config.server.baseUrl}/auth/login${' '.repeat(14)} ║
+║                                                           ║
+╚═══════════════════════════════════════════════════════════╝
+  `);
+});
