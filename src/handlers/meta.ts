@@ -95,7 +95,10 @@ export async function fetchMeta(
 
 function buildMetaResponse(media: any): { meta: any } {
   const releasedEpisodes = calculateReleasedEpisodes(media);
+  const totalEpisodes = media.episodes || releasedEpisodes || 1; // Fallback to at least 1
   const title = media.title.english || media.title.romaji || `Anime ${media.id}`;
+
+  logger.debug(`Building meta for ${title}: released=${releasedEpisodes}, total=${totalEpisodes}, status=${media.status}`);
 
   // Strip HTML from description
   let description = media.description || '';
@@ -111,8 +114,10 @@ function buildMetaResponse(media: any): { meta: any } {
   }
 
   // Build videos array (episodes)
+  // Use releasedEpisodes if available, otherwise use total episodes
+  const episodeCount = releasedEpisodes > 0 ? releasedEpisodes : totalEpisodes;
   const videos = [];
-  for (let i = 1; i <= releasedEpisodes; i++) {
+  for (let i = 1; i <= episodeCount; i++) {
     videos.push({
       id: `${media.idMal || media.id}:${i}`,
       title: `Episode ${i}`,
@@ -121,6 +126,8 @@ function buildMetaResponse(media: any): { meta: any } {
       released: released // Use anime start date as approximation
     });
   }
+
+  logger.debug(`Created ${videos.length} video entries`);
 
   const meta: any = {
     id: (media.idMal || media.id).toString(),
@@ -150,7 +157,8 @@ function buildMetaResponse(media: any): { meta: any } {
     meta.cast = media.studios.nodes.map((s: any) => s.name);
   }
 
-  logger.info(`Built meta for ${title}: ${releasedEpisodes} episodes`);
+  logger.info(`Built meta for ${title}: ${videos.length} episodes in videos array`);
+  logger.debug(`Meta response:`, JSON.stringify({ meta }, null, 2));
 
   return { meta };
 }
