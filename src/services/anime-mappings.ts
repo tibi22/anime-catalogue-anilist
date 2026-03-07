@@ -11,6 +11,20 @@ export interface AnimeMappings {
 }
 
 /**
+ * Database row structure for anime table.
+ *
+ * Note: The database schema defines imdb_id as INTEGER, but the actual data
+ * is stored as TEXT with "tt" prefix (e.g., "tt4508902"). This mismatch is
+ * handled by treating it as string in the application layer.
+ */
+interface AnimeRow {
+  anilist_id: number;
+  mal_id: number | null;
+  imdb_id: string | null;  // Schema says INTEGER but data is TEXT with "tt" prefix
+  kitsu_id: number | null;
+}
+
+/**
  * Module-level database singleton.
  *
  * This module uses a singleton pattern for database management:
@@ -84,7 +98,7 @@ export function getMappingsByAnilistId(anilistId: number): AnimeMappings | null 
       WHERE anilist_id = ?
     `);
 
-    const row = stmt.get(anilistId) as any;
+    const row = stmt.get(anilistId) as AnimeRow | undefined;
 
     if (!row) {
       logger.debug(`No mappings found for Anilist ID: ${anilistId}`);
@@ -93,9 +107,9 @@ export function getMappingsByAnilistId(anilistId: number): AnimeMappings | null 
 
     return {
       anilistId: row.anilist_id,
-      malId: row.mal_id,
-      imdbId: row.imdb_id || undefined,
-      kitsuId: row.kitsu_id
+      malId: row.mal_id ?? undefined,
+      imdbId: row.imdb_id ?? undefined,
+      kitsuId: row.kitsu_id ?? undefined
     };
   } catch (error: any) {
     logger.error(`Error querying by Anilist ID ${anilistId}: ${error.message}`, error);
@@ -122,7 +136,7 @@ export function getMappingsByMalId(malId: number): AnimeMappings | null {
       WHERE mal_id = ?
     `);
 
-    const row = stmt.get(malId) as any;
+    const row = stmt.get(malId) as AnimeRow | undefined;
 
     if (!row) {
       logger.debug(`No mappings found for MAL ID: ${malId}`);
@@ -131,9 +145,9 @@ export function getMappingsByMalId(malId: number): AnimeMappings | null {
 
     return {
       anilistId: row.anilist_id,
-      malId: row.mal_id,
-      imdbId: row.imdb_id || undefined,
-      kitsuId: row.kitsu_id
+      malId: row.mal_id ?? undefined,
+      imdbId: row.imdb_id ?? undefined,
+      kitsuId: row.kitsu_id ?? undefined
     };
   } catch (error: any) {
     logger.error(`Error querying by MAL ID ${malId}: ${error.message}`, error);
@@ -143,6 +157,9 @@ export function getMappingsByMalId(malId: number): AnimeMappings | null {
 
 /**
  * Retrieves anime mappings by IMDB ID.
+ *
+ * Note: Database schema defines imdb_id as INTEGER, but actual data is TEXT with "tt" prefix.
+ * This function handles normalization and querying correctly.
  *
  * @param imdbId - The IMDB ID (with or without 'tt' prefix, e.g., 'tt4508902' or '4508902')
  * @returns AnimeMappings object if found, null otherwise
@@ -173,7 +190,7 @@ export function getMappingsByImdbId(imdbId: string): AnimeMappings | null {
       WHERE imdb_id = ?
     `);
 
-    const row = stmt.get(normalizedId) as any;
+    const row = stmt.get(normalizedId) as AnimeRow | undefined;
 
     if (!row) {
       logger.debug(`No mappings found for IMDB ID: ${imdbId}`);
@@ -182,9 +199,9 @@ export function getMappingsByImdbId(imdbId: string): AnimeMappings | null {
 
     return {
       anilistId: row.anilist_id,
-      malId: row.mal_id,
-      imdbId: row.imdb_id || undefined,
-      kitsuId: row.kitsu_id
+      malId: row.mal_id ?? undefined,
+      imdbId: row.imdb_id ?? undefined,
+      kitsuId: row.kitsu_id ?? undefined
     };
   } catch (error: any) {
     logger.error(`Error querying by IMDB ID ${imdbId}: ${error.message}`, error);
@@ -211,7 +228,7 @@ export function getMappingsByKitsuId(kitsuId: number): AnimeMappings | null {
       WHERE kitsu_id = ?
     `);
 
-    const row = stmt.get(kitsuId) as any;
+    const row = stmt.get(kitsuId) as AnimeRow | undefined;
 
     if (!row) {
       logger.debug(`No mappings found for Kitsu ID: ${kitsuId}`);
@@ -220,9 +237,9 @@ export function getMappingsByKitsuId(kitsuId: number): AnimeMappings | null {
 
     return {
       anilistId: row.anilist_id,
-      malId: row.mal_id,
-      imdbId: row.imdb_id || undefined,
-      kitsuId: row.kitsu_id
+      malId: row.mal_id ?? undefined,
+      imdbId: row.imdb_id ?? undefined,
+      kitsuId: row.kitsu_id ?? undefined
     };
   } catch (error: any) {
     logger.error(`Error querying by Kitsu ID ${kitsuId}: ${error.message}`, error);
