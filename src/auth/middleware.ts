@@ -9,31 +9,24 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export function extractConfigId(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  // Extract configId from path like /:configId/manifest.json or /:configId/catalogue/...
-  const pathParts = req.path.split('/').filter(p => p);
+  // Extract configId from route parameter (when mounted under /:configId)
+  const configId = (req.params as any).configId;
 
-  if (pathParts.length === 0) {
-    next();
-    return;
-  }
-
-  const potentialConfigId = pathParts[0];
-
-  // Check if it's a valid config ID (not a public route or browser asset)
-  if (potentialConfigId === 'auth' || potentialConfigId === 'health' || potentialConfigId === 'favicon.ico') {
-    next();
-    return;
-  }
-
-  const tokenData = tokenStore.get(potentialConfigId);
-
-  if (!tokenData) {
-    logger.warn(`Invalid config ID: ${potentialConfigId}`);
+  if (!configId) {
+    logger.error('No configId found in request params');
     res.status(404).json({ error: 'Configuration not found. Please authenticate first.' });
     return;
   }
 
-  req.configId = potentialConfigId;
+  const tokenData = tokenStore.get(configId);
+
+  if (!tokenData) {
+    logger.warn(`Invalid config ID: ${configId}`);
+    res.status(404).json({ error: 'Configuration not found. Please authenticate first.' });
+    return;
+  }
+
+  req.configId = configId;
   req.accessToken = tokenData.accessToken;
   req.userId = tokenData.userId;
 
