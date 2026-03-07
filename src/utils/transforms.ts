@@ -98,7 +98,15 @@ export function parseAnimeId(id: string): ParsedAnimeId {
     }
   }
 
-  // Handle kitsu-{id}
+  // Handle kitsu:{id} (colon separator)
+  if (id.startsWith('kitsu:')) {
+    const numId = parseInt(id.substring(6), 10);
+    if (!isNaN(numId)) {
+      return { type: 'kitsu', id: numId, original: id };
+    }
+  }
+
+  // Handle kitsu-{id} (hyphen separator - backward compatibility)
   if (id.startsWith('kitsu-')) {
     const numId = parseInt(id.substring(6), 10);
     if (!isNaN(numId)) {

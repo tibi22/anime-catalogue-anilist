@@ -1,4 +1,67 @@
-import { calculateReleasedEpisodes, transformToStremioMeta } from './transforms';
+import { calculateReleasedEpisodes, transformToStremioMeta, parseAnimeId } from './transforms';
+
+describe('parseAnimeId', () => {
+  it('should parse kitsu:{id} format', () => {
+    const result = parseAnimeId('kitsu:10740');
+    expect(result.type).toBe('kitsu');
+    expect(result.id).toBe(10740);
+    expect(result.original).toBe('kitsu:10740');
+  });
+
+  it('should parse kitsu-{id} format for backward compatibility', () => {
+    const result = parseAnimeId('kitsu-10740');
+    expect(result.type).toBe('kitsu');
+    expect(result.id).toBe(10740);
+    expect(result.original).toBe('kitsu-10740');
+  });
+
+  it('should parse mal-{id} format with malId field', () => {
+    const result = parseAnimeId('mal-30276');
+    expect(result.type).toBe('mal');
+    expect(result.id).toBe(30276);
+    expect(result.malId).toBe(30276);
+    expect(result.original).toBe('mal-30276');
+  });
+
+  it('should parse anilist-{id} format with anilistId field', () => {
+    const result = parseAnimeId('anilist-21');
+    expect(result.type).toBe('anilist');
+    expect(result.id).toBe(21);
+    expect(result.anilistId).toBe(21);
+    expect(result.original).toBe('anilist-21');
+  });
+
+  it('should parse tt{imdbId} format', () => {
+    const result = parseAnimeId('tt4508902');
+    expect(result.type).toBe('imdb');
+    expect(result.id).toBe('tt4508902');
+    expect(result.original).toBe('tt4508902');
+  });
+
+  it('should parse plain numeric ID as MAL ID for backward compatibility', () => {
+    const result = parseAnimeId('30276');
+    expect(result.type).toBe('mal');
+    expect(result.id).toBe(30276);
+    expect(result.malId).toBe(30276);
+    expect(result.original).toBe('30276');
+  });
+
+  it('should throw error for invalid format', () => {
+    expect(() => parseAnimeId('invalid-format')).toThrow('Unable to parse anime ID');
+  });
+
+  it('should throw error for non-numeric mal ID', () => {
+    expect(() => parseAnimeId('mal-abc')).toThrow('Unable to parse anime ID');
+  });
+
+  it('should throw error for non-numeric kitsu ID with hyphen', () => {
+    expect(() => parseAnimeId('kitsu-abc')).toThrow('Unable to parse anime ID');
+  });
+
+  it('should throw error for non-numeric kitsu ID with colon', () => {
+    expect(() => parseAnimeId('kitsu:abc')).toThrow('Unable to parse anime ID');
+  });
+});
 
 describe('calculateReleasedEpisodes', () => {
   it('should return 0 for NOT_YET_RELEASED anime', () => {
