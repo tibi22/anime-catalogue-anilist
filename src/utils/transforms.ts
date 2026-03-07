@@ -41,6 +41,14 @@ export function calculateReleasedEpisodes(media: {
   }
 }
 
+export function formatAnimeId(media: { id: number; idMal: number | null }): string {
+  // Prefer MAL ID with prefix, fall back to Anilist ID with prefix
+  if (media.idMal) {
+    return `mal-${media.idMal}`;
+  }
+  return `anilist-${media.id}`;
+}
+
 export function transformToStremioMeta(media: AnilistMedia): StremioMeta {
   const releasedEpisodes = calculateReleasedEpisodes(media);
   const title = media.title.english || media.title.romaji || `Anime ${media.id}`;
@@ -56,10 +64,55 @@ export function transformToStremioMeta(media: AnilistMedia): StremioMeta {
   }
 
   return {
-    id: media.idMal?.toString() || media.id.toString(),
+    id: formatAnimeId(media),
     type: 'series',
     name: title,
     poster: media.coverImage.extraLarge || undefined,
     description: description || undefined
   };
+}
+
+export interface ParsedAnimeId {
+  type: 'mal' | 'anilist' | 'kitsu' | 'imdb';
+  id: number | string;
+  original: string;
+}
+
+export function parseAnimeId(id: string): ParsedAnimeId {
+  // Handle mal-{id}
+  if (id.startsWith('mal-')) {
+    const numId = parseInt(id.substring(4), 10);
+    if (!isNaN(numId)) {
+      return { type: 'mal', id: numId, original: id };
+    }
+  }
+
+  // Handle anilist-{id}
+  if (id.startsWith('anilist-')) {
+    const numId = parseInt(id.substring(8), 10);
+    if (!isNaN(numId)) {
+      return { type: 'anilist', id: numId, original: id };
+    }
+  }
+
+  // Handle kitsu-{id}
+  if (id.startsWith('kitsu-')) {
+    const numId = parseInt(id.substring(6), 10);
+    if (!isNaN(numId)) {
+      return { type: 'kitsu', id: numId, original: id };
+    }
+  }
+
+  // Handle tt{imdbId}
+  if (id.startsWith('tt')) {
+    return { type: 'imdb', id: id, original: id };
+  }
+
+  // Default: assume it's a plain MAL ID (for backward compatibility)
+  const numId = parseInt(id, 10);
+  if (!isNaN(numId)) {
+    return { type: 'mal', id: numId, original: id };
+  }
+
+  throw new Error(`Unable to parse anime ID: ${id}`);
 }

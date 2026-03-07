@@ -2,7 +2,7 @@ import { gql } from '@apollo/client/core';
 import { createAnilistClient } from '../services/anilist-client';
 import { logger } from '../utils/logger';
 import { StremioMeta } from '../types';
-import { calculateReleasedEpisodes } from '../utils/transforms';
+import { calculateReleasedEpisodes, parseAnimeId, formatAnimeId } from '../utils/transforms';
 
 const ANIME_DETAILS_QUERY = gql`
   query AnimeDetails($malId: Int, $anilistId: Int) {
@@ -47,22 +47,38 @@ export async function fetchMeta(
 ): Promise<{ meta: any }> {
   logger.info(`Fetching meta for ${type}:${id}`);
 
-  // Parse ID - could be MAL ID or Anilist ID
-  const numericId = parseInt(id, 10);
+  // Parse ID format (mal-{id}, anilist-{id}, kitsu-{id}, tt{imdbId}, or plain number)
+  let parsedId;
+  try {
+    parsedId = parseAnimeId(id);
+    logger.debug(`Parsed ID: type=${parsedId.type}, id=${parsedId.id}`);
+  } catch (error: any) {
+    logger.error(`Failed to parse ID: ${id}`, error);
+    throw new Error(`Invalid ID format: ${id}`);
+  }
 
-  if (isNaN(numericId)) {
-    throw new Error(`Invalid ID: ${id}`);
+  // For IMDB and Kitsu IDs, we don't have direct Anilist lookup
+  // We'll need to return an error or implement external lookup
+  if (parsedId.type === 'imdb' || parsedId.type === 'kitsu') {
+    throw new Error(`ID type ${parsedId.type} is not yet supported. Please use mal-{id} or anilist-{id} format.`);
   }
 
   const client = createAnilistClient(accessToken);
 
   try {
-    // Try as MAL ID first (most common from our catalogues)
+    // Query with the appropriate ID field
+    const variables: any = {};
+    if (parsedId.type === 'mal') {
+      variables.malId = parsedId.id;
+    } else if (parsedId.type === 'anilist') {
+      variables.anilistId = parsedId.id;
+    }
+
+    logger.debug(`Querying Anilist with variables:`, variables);
+
     const { data, errors } = await client.query({
       query: ANIME_DETAILS_QUERY,
-      variables: {
-        malId: numericId
-      }
+      variables
     });
 
     if (errors) {
@@ -71,19 +87,7 @@ export async function fetchMeta(
     }
 
     if (!data?.Media) {
-      // Try as Anilist ID if MAL ID didn't work
-      const retryResult = await client.query({
-        query: ANIME_DETAILS_QUERY,
-        variables: {
-          anilistId: numericId
-        }
-      });
-
-      if (retryResult.errors || !retryResult.data?.Media) {
-        throw new Error('Anime not found');
-      }
-
-      return buildMetaResponse(retryResult.data.Media);
+      throw new Error(`Anime not found for ${parsedId.type} ID: ${parsedId.id}`);
     }
 
     return buildMetaResponse(data.Media);
@@ -116,10 +120,11 @@ function buildMetaResponse(media: any): { meta: any } {
   // Build videos array (episodes)
   // Use releasedEpisodes if available, otherwise use total episodes
   const episodeCount = releasedEpisodes > 0 ? releasedEpisodes : totalEpisodes;
+  const animeId = formatAnimeId(media);
   const videos = [];
   for (let i = 1; i <= episodeCount; i++) {
     videos.push({
-      id: `${media.idMal || media.id}:${i}`,
+      id: `${animeId}:${i}`,
       title: `Episode ${i}`,
       season: 1,
       episode: i,
@@ -127,16 +132,16 @@ function buildMetaResponse(media: any): { meta: any } {
     });
   }
 
-  logger.debug(`Created ${videos.length} video entries`);
+  logger.debug(`Created ${videos.length} video entries with ID format: ${animeId}`);
 
   const meta: any = {
-    id: (media.idMal || media.id).toString(),
+    id: animeId,
     type: 'series',
     name: title,
     poster: media.coverImage?.extraLarge,
     background: media.bannerImage,
     description,
-    releaseInfo: `${releasedEpisodes}/${media.episodes || '?'} episodes`,
+    releaseInfo: `${releasedEpisodes}/${totalEpisodes || '?'} episodes`,
     videos
   };
 
