@@ -1,4 +1,4 @@
-import { calculateReleasedEpisodes, transformToStremioMeta, parseAnimeId } from './transforms';
+import { calculateReleasedEpisodes, transformToStremioMeta, parseAnimeId, formatAnimeId } from './transforms';
 import * as animeMappings from '../services/anime-mappings';
 
 // Mock the anime-mappings module
@@ -189,8 +189,91 @@ describe('calculateReleasedEpisodes', () => {
   });
 });
 
+describe('formatAnimeId with database lookup', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should return IMDB ID when available (highest priority)', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: 'tt4508902',
+      kitsuId: 10740
+    });
+
+    const result = formatAnimeId({ id: 21, idMal: 30276 });
+
+    expect(result).toBe('tt4508902');
+    expect(animeMappings.getMappingsByAnilistId).toHaveBeenCalledWith(21);
+  });
+
+  it('should return Kitsu ID when IMDB not available', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: null,
+      kitsuId: 10740
+    });
+
+    const result = formatAnimeId({ id: 21, idMal: 30276 });
+
+    expect(result).toBe('kitsu:10740');
+  });
+
+  it('should return MAL ID when IMDB and Kitsu not available', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: null,
+      kitsuId: null
+    });
+
+    const result = formatAnimeId({ id: 21, idMal: 30276 });
+
+    expect(result).toBe('mal-30276');
+  });
+
+  it('should return Anilist ID when no mappings found', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue(null);
+
+    const result = formatAnimeId({ id: 21, idMal: null });
+
+    expect(result).toBe('anilist-21');
+  });
+
+  it('should try MAL lookup if Anilist lookup fails', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue(null);
+    (animeMappings.getMappingsByMalId as jest.Mock).mockReturnValue({
+      anilistId: 21,
+      malId: 30276,
+      imdbId: 'tt4508902',
+      kitsuId: 10740
+    });
+
+    const result = formatAnimeId({ id: 21, idMal: 30276 });
+
+    expect(result).toBe('tt4508902');
+    expect(animeMappings.getMappingsByMalId).toHaveBeenCalledWith(30276);
+  });
+
+  it('should handle database errors gracefully', () => {
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue(null);
+    (animeMappings.getMappingsByMalId as jest.Mock).mockReturnValue(null);
+
+    const result = formatAnimeId({ id: 21, idMal: 30276 });
+
+    // Falls back to MAL ID
+    expect(result).toBe('mal-30276');
+  });
+});
+
 describe('transformToStremioMeta', () => {
   it('should transform Anilist media to Stremio meta', () => {
+    // Mock database to return null so it uses MAL ID
+    (animeMappings.getMappingsByAnilistId as jest.Mock).mockReturnValue(null);
+    (animeMappings.getMappingsByMalId as jest.Mock).mockReturnValue(null);
+
     const media = {
       id: 123,
       idMal: 456,

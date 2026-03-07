@@ -1,5 +1,5 @@
 import { StremioMeta } from '../types';
-import { getMappingsByImdbId, getMappingsByKitsuId } from '../services/anime-mappings';
+import { getMappingsByImdbId, getMappingsByKitsuId, getMappingsByAnilistId, getMappingsByMalId } from '../services/anime-mappings';
 
 interface AnilistMedia {
   id: number;
@@ -43,10 +43,23 @@ export function calculateReleasedEpisodes(media: {
 }
 
 export function formatAnimeId(media: { id: number; idMal: number | null }): string {
-  // Prefer MAL ID with prefix, fall back to Anilist ID with prefix
+  // Query database using Anilist ID or MAL ID
+  const mappings = getMappingsByAnilistId(media.id) ||
+                   (media.idMal ? getMappingsByMalId(media.idMal) : null);
+
+  // Apply priority: IMDB → Kitsu → MAL → Anilist
+  if (mappings?.imdbId) {
+    return mappings.imdbId; // Already formatted as tt{id}
+  }
+
+  if (mappings?.kitsuId) {
+    return `kitsu:${mappings.kitsuId}`;
+  }
+
   if (media.idMal) {
     return `mal-${media.idMal}`;
   }
+
   return `anilist-${media.id}`;
 }
 
