@@ -6,6 +6,10 @@ import { handleLogin, handleCallback } from './auth/oauth';
 import { extractConfigId } from './auth/middleware';
 import { config } from './config';
 import { logger } from './utils/logger';
+import { initDatabase } from './services/anime-mappings';
+
+// Initialize anime mappings database
+initDatabase();
 
 const app = express();
 
