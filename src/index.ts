@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import { getRouter } from 'stremio-addon-sdk';
 import { builder } from './addon';
 import { handleLogin, handleCallback } from './auth/oauth';
@@ -7,6 +8,12 @@ import { config } from './config';
 import { logger } from './utils/logger';
 
 const app = express();
+
+// Enable CORS for Stremio Web (web.stremio.com)
+app.use(cors({
+  origin: '*',
+  credentials: true
+}));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
